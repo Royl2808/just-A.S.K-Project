@@ -6,9 +6,7 @@ const KnowledgeBaseTab = ({ currentUser }) => {
     const [uploading, setUploading] = useState(false);
     const [statusMessage, setStatusMessage] = useState('');
 
-    //  הגשה: ההעלאה עוברת דרך שרת ה-FastAPI (עם אימות JWT והרשאת Admin)
-    // ולא ישירות ל-webhook של n8n. השרת מאמת את ההרשאה ומעביר את הקובץ
-    // ל-n8n בצירוף הטוקן הפנימי - כך שלא ניתן להזריק מסמכים למאגר בלי הרשאה.
+    // ההעלאה עוברת דרך השרת (אימות JWT והרשאת Admin), שמעביר את הקובץ ל-n8n
     const handleUpload = async (e) => {
         e.preventDefault();
         if (!file) return;

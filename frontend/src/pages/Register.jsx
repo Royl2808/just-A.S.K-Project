@@ -14,20 +14,14 @@ export default function Register() {
     try {
       const res = await axios.post('http://127.0.0.1:8000/api/register', formData);
 
-            // 🔧 תיקון לדמו (4): שמירת ה-JWT שהשרת מחזיר עכשיו מההרשמה.
-      // בלי זה - משתמש חדש שנרשם ומנסה לפרסם שאלה מקבל 403,
-      // כי כל ה-endpoints של יצירת תוכן דורשים טוקן.
+      // שמירת הטוקן ופרטי המשתמש כפי שהשרת החזיר אותם
       localStorage.setItem('ask_token', res.data.access_token);
-
-            // 🔧 תיקון לדמו (4): שמירת המשתמש כפי שהשרת החזיר אותו,
-      // ולא מ-formData - כדי שה-role יהיה זה שהשרת אישר בפועל
-      // (למשל אם השרת חסם role לא מורשה).
       localStorage.setItem('ask_user', JSON.stringify(res.data.user));
 
       setMessage("ההרשמה בוצעה בהצלחה! מעביר לפורום... 🎉");
       setTimeout(() => navigate('/forum'), 1500);
     } catch (error) {
-      // 🔧 שיפור קטן: הצגת הודעת השגיאה מהשרת אם קיימת (למשל "Email exists")
+      // הצגת הודעת השגיאה מהשרת, אם קיימת
       const serverMsg = error.response?.data?.detail;
       setMessage(serverMsg === 'Email exists' ? "האימייל הזה כבר רשום במערכת ❌" : "אופס, משהו השתבש בהרשמה ❌");
     }

@@ -3,9 +3,7 @@ import time
 
 BASE_URL = "http://127.0.0.1:8000/api"
 
-# 🔧 תיקון לדמו (2): עכשיו שכל ה-endpoints של יצירת תוכן דורשים JWT,
-# ה-seed חייב להתחבר כמשתמש המתאים ולשלוח Authorization header בכל בקשה.
-# בלי זה - כל ה-POST-ים מקבלים 403 והמאגר נשאר ריק לדמו.
+# יצירת תוכן דורשת JWT, לכן כל משתמש מתחבר ושולח את הטוקן שלו בכל בקשה.
 
 # מטמון טוקנים - כדי לא להתחבר פעמיים עבור אותו משתמש
 _token_cache = {}
@@ -22,10 +20,7 @@ def get_auth_headers(email, password="password123"):
     return {"Authorization": f"Bearer {_token_cache[email]}"}
 
 
-# 1. הגדרת המשתמשים
-# 🔧 תיקון לדמו: שמות המסלולים תוקנו כדי להתאים בדיוק ל-majorsList בפרונט
-# ("הנדסת ביו-רפואית" ולא "הנדסה ביו רפואית", "הנדסת מכונות" ולא "הנדסה מכנית").
-# בלי ההתאמה - הבונוס של +50 ב-relevance score בפיד לא היה עובד עבורם.
+# 1. הגדרת המשתמשים (שמות המסלולים זהים ל-majorsList בפרונט)
 users = [
     {
         "name": "יאיר כהן",
@@ -48,7 +43,7 @@ users = [
         "email": "tamar@student.afeka.ac.il",
         "password": "password123",
         "role": "Student",
-        "major": "הנדסת ביו-רפואית",  # 🔧 תוקן להתאמה ל-majorsList
+        "major": "הנדסת ביו-רפואית",
         "electives": ["אתיקה רפואית"]
     },
     {
@@ -80,7 +75,7 @@ users = [
         "email": "ron@student.afeka.ac.il",
         "password": "password123",
         "role": "Student",
-        "major": "הנדסת מכונות",  # 🔧 תוקן להתאמה ל-majorsList
+        "major": "הנדסת מכונות",
         "electives": ["מכניקת שבר"]
     },
     {
@@ -105,7 +100,7 @@ questions = [
     },
     {
         "author_email": "tamar@student.afeka.ac.il", "author_name": "תמר כספי", "author_role": "Student",
-        "author_major": "הנדסת ביו-רפואית",  # 🔧 תוקן
+        "author_major": "הנדסת ביו-רפואית",
         "title": "דילמה באתיקה רפואית לפרזנטציה",
         "content": "אני מכינה מצגת על אישור תרופות מקוצר (Fast Track) ב-FDA. האם מישהו יודע איך להתייחס לסוגיית ההסכמה מדעת במקרים כאלה לפי החומר שלמדנו?",
         "category": "לימודים",
@@ -170,8 +165,6 @@ industry_post = {
     "author_major": "מדעי המחשב",
     "title": "החברה שלנו מגייסת מפתחי צד-שרת עם אוריינטציית סייבר",
     "content": "שלום לכולם! אני בוגר הפקולטה למדעי המחשב, וכיום ראש צוות Backend. אנחנו מחפשים סטודנטים שנה אחרונה או בוגרים טריים. חובה הבנה טובה של JWT, פיתוח מאובטח מונע סיכונים (OWASP), ומוטיבציה גבוהה. יתרון למי שלקח את הקורס אבטחת סייבר. תרגישו חופשי לפנות אליי!",
-    # 🔧 תיקון לדמו: היה "משרות" אבל רשימת הפילטרים בפרונט (indTypesList)
-    # מכילה "משרה" - הפוסט לא היה מופיע כשמסננים לפי סוג.
     "post_type": "משרה"
 }
 
@@ -196,8 +189,7 @@ def seed_data():
             print(f"⚠️ דילוג על משתמש {u['name']} (כנראה כבר קיים).")
 
     # הזרקת שאלות פורום ותגובות
-    # 🔧 תיקון לדמו (2): כל POST נשלח עם הטוקן של המחבר עצמו,
-    # כך שה-author_email שהשרת גוזר מהטוקן יהיה נכון.
+    # כל שאלה ותגובה נשלחות עם הטוקן של הכותב
     for q in questions:
         headers = get_auth_headers(q["author_email"])
         res = requests.post(f"{BASE_URL}/questions", json=q, headers=headers)
@@ -208,7 +200,6 @@ def seed_data():
 
             if title in question_replies and q_id:
                 for rep in question_replies[title]:
-                    # 🔧 גם התגובה נשלחת עם הטוקן של כותב התגובה
                     rep_headers = get_auth_headers(rep["author_email"])
                     rep_res = requests.post(f"{BASE_URL}/questions/{q_id}/reply", json=rep, headers=rep_headers)
                     if rep_res.status_code == 200:

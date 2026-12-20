@@ -17,18 +17,18 @@ import re
 
 from passlib.context import CryptContext
 
-
+# טעינת קובץ .env אם הוא קיים
 try:
     from dotenv import load_dotenv
     load_dotenv()
 except ImportError:
     pass
 
-# כתובות n8n - ניתנות לדריסה דרך משתני סביבה, ברירת המחדל זהה להתנהגות הקיימת
+# כתובות n8n (ניתנות לדריסה דרך משתני סביבה)
 N8N_AUTOTAG_URL = os.environ.get("N8N_AUTOTAG_URL", "http://localhost:5678/webhook/auto-tag")
 N8N_CHAT_URL = os.environ.get("N8N_CHAT_URL", "http://localhost:5678/webhook/bc272bb0-115f-4a1d-aa20-477a833cdb9c/chat")
 
-
+# סודות נטענים ממשתני סביבה; ערכי ברירת המחדל מיועדים לפיתוח מקומי בלבד
 SECRET_KEY = os.environ.get("SECRET_KEY", "ask_community_super_secret_key_2026")
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 120
@@ -54,7 +54,6 @@ async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(s
 
         if email is None:
             raise HTTPException(status_code=401, detail="טוקן לא תקין")
-
 
         return {"email": email, "role": role, "name": payload.get("name", "")}
 
@@ -141,7 +140,7 @@ async def notify_n8n_for_nlp(q_id: str, title: str, content: str):
 
 ALLOWED_EXTENSIONS = {"pdf", "docx", "png", "jpg", "jpeg", "txt"}
 
-
+# תפקידים מותרים בהרשמה עצמית (מנהל ממונה ידנית בלבד)
 ALLOWED_REGISTER_ROLES = {"Student", "Alumni", "Candidate"}
 
 
@@ -166,7 +165,7 @@ async def register_user(user: User):
 
     user_dict["is_blocked"] = False
 
-    # ההרשמה כבוגר/מועמד ואת ה-seed), חוסמים רק תפקידים לא מורשים כמו Admin.
+    # מניעת Mass Assignment: תפקיד לא מורשה (כמו Admin) מוחלף ב-Student
     if user_dict["role"] not in ALLOWED_REGISTER_ROLES:
         user_dict["role"] = "Student"
 
@@ -271,10 +270,10 @@ async def toggle_block_user(email: str, block_status: bool, current_user: dict =
 
 @app.post("/api/messages")
 async def send_message(msg: Message, current_user: dict = Depends(get_current_user)):
-
     if not await users_collection.find_one({"email": msg.receiver_email}):
         raise HTTPException(status_code=404, detail="Not found")
     d = msg.model_dump()
+    # פרטי השולח נלקחים מהטוקן ולא מהלקוח
     d["sender_email"] = current_user["email"]
     d["sender_name"] = current_user["name"] or d["sender_name"]
     d["created_at"] = datetime.now().strftime("%Y-%m-%d %H:%M")
@@ -304,7 +303,7 @@ async def delete_conversation(email1: str, email2: str, current_user: dict = Dep
 @app.post("/api/reports")
 async def create_report(report: Report, current_user: dict = Depends(get_current_user)):
     d = report.model_dump()
-    # 🔧 תיקון לדמו (6): שם המדווח נלקח מהטוקן ולא מהקליינט (מניעת התחזות)
+    # שם המדווח נלקח מהטוקן (מניעת התחזות)
     d["reporter_name"] = current_user["name"] or d["reporter_name"]
     d["created_at"] = datetime.now().strftime("%Y-%m-%d %H:%M")
     await reports_collection.insert_one(d)
@@ -327,7 +326,7 @@ async def dismiss_report(report_id: str, current_user: dict = Depends(get_curren
 @app.post("/api/questions")
 async def create_q(q: Question, bg_tasks: BackgroundTasks, current_user: dict = Depends(get_current_user)):
     d = q.model_dump()
-    d["author_email"] = current_user["email"]  # הגנה מהתחזות (נשאר, נכון!)
+    d["author_email"] = current_user["email"]  # מהטוקן (מניעת התחזות)
     d["created_at"] = datetime.now().strftime("%Y-%m-%d %H:%M")
     res = await questions_collection.insert_one(d)
     bg_tasks.add_task(notify_n8n_for_nlp, str(res.inserted_id), d["title"], d["content"])
@@ -362,7 +361,7 @@ async def update_question(id: str, p: UpdatePost, current_user: dict = Depends(g
     return {"msg": "Updated"}
 
 
-N8N_SECRET_TOKEN = os.environ.get("N8N_SECRET_TOKEN", "super_secret_ask_n8n_key_2026")  # 🔒 ראו .env.example
+N8N_SECRET_TOKEN = os.environ.get("N8N_SECRET_TOKEN", "super_secret_ask_n8n_key_2026")
 
 
 @app.patch("/api/questions/{id}/tags")
@@ -453,7 +452,6 @@ async def upload_mat(title: str = Form(...), uploader_name: str = Form(...), upl
     loc = f"uploads/{name}"
     with open(loc, "wb+") as f: shutil.copyfileobj(file.file, f)
 
-
     await materials_collection.insert_one(
         {"title": title,
          "uploader_name": current_user["name"] or uploader_name,
@@ -498,7 +496,6 @@ async def upload_eq(description: str = Form(...), seller_name: str = Form(...), 
     loc = f"uploads/{name}"
     with open(loc, "wb+") as f: shutil.copyfileobj(file.file, f)
 
-
     await equipment_collection.insert_one(
         {"description": description,
          "seller_name": current_user["name"] or seller_name,
@@ -531,7 +528,7 @@ async def del_eq(id: str, current_user: dict = Depends(get_current_user)):
     return {"msg": "Ok"}
 
 
-
+# העלאה למאגר הידע עוברת דרך השרת: בדיקת הרשאת Admin ואז העברה ל-n8n
 N8N_UPLOAD_URL = os.environ.get("N8N_UPLOAD_URL", "http://localhost:5678/webhook/upload_file")
 
 
@@ -564,6 +561,7 @@ async def upload_knowledge_file(file: UploadFile = File(...), current_user: dict
 async def ask_ai(query: AIQuery, current_user: dict = Depends(get_current_user)):
     n8n_chat_url = N8N_CHAT_URL
     try:
+        # מזהה שיחה לכל משתמש, כדי שזיכרון השיחה של משתמשים לא יתערבב
         payload = {"chatInput": query.question, "sessionId": f"user_{current_user['email']}"}
         async with httpx.AsyncClient() as client:
             response = await client.post(n8n_chat_url, json=payload, timeout=60.0)

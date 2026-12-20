@@ -41,9 +41,7 @@ export default function Forum() {
       axios.get(`http://127.0.0.1:8000/api/materials?${ts}&category=${matFilter !== 'הכל' ? matFilter : ''}&search=${matSearch}`).then(r => setMaterials(r.data));
       axios.get(`http://127.0.0.1:8000/api/equipment?${ts}&category=${eqFilter !== 'הכל' ? eqFilter : ''}&search=${eqSearch}`).then(r => setEquipmentList(r.data));
 
-            // 🔧 תיקון לדמו (1): ה-endpoint החדש בשרת הוא GET /api/messages בלי מייל ב-URL.
-      // המייל נשלף בשרת מתוך ה-JWT (הטוקן נוסף אוטומטית ע"י ה-interceptor ב-main.jsx).
-      // הקריאה הישנה ל-/api/messages/{email} הייתה מחזירה 404 והאינבוקס היה ריק בדמו.
+      // השרת מזהה את המשתמש לפי ה-JWT, ולכן המייל לא נשלח ב-URL
       if (currentUser.email) {
         axios.get(`http://127.0.0.1:8000/api/messages?${ts}`).then(r => setMessagesList(r.data)).catch(() => setMessagesList([]));
       }
