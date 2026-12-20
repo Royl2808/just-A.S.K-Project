@@ -1,6 +1,6 @@
 ﻿# Just A.S.K - Afeka Shared Knowledge 🎓
 
-A web-based student community platform featuring a Q&A forum with automatic NLP tagging, an industry job board, study-material sharing, a second-hand marketplace, private messaging, an admin panel — and a RAG-powered AI agent that answers questions based on the college's official regulations.
+A web-based student community platform featuring a Q&A forum with automatic NLP tagging, an industry job board, study-material sharing, a second-hand marketplace, private messaging, an admin panel - and a RAG-powered AI agent that answers questions based on the college's official regulations.
 
 ## Architecture
 
